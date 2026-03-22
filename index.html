@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guitar Teacher - Learn Guitar with AI</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Guitar Teacher</h1>
+            <div id="status-bar">
+                <span id="mic-status" class="status-indicator off">Mic: Off</span>
+                <span id="cam-status" class="status-indicator off">Cam: Off</span>
+                <span id="tuner-note" class="tuner-display">--</span>
+            </div>
+        </header>
+
+        <main>
+            <div id="left-panel">
+                <div id="webcam-container">
+                    <video id="webcam" autoplay playsinline muted></video>
+                    <canvas id="overlay" width="640" height="480"></canvas>
+                    <div id="cam-placeholder">
+                        <p>Click "Start Camera" to begin</p>
+                    </div>
+                </div>
+                <div id="controls">
+                    <button id="btn-start" class="btn btn-primary">Start Camera & Mic</button>
+                    <button id="btn-stop" class="btn btn-danger" disabled>Stop</button>
+                    <button id="btn-tuner" class="btn btn-secondary" disabled>Tuner Mode</button>
+                </div>
+                <div id="audio-visualizer">
+                    <canvas id="waveform" width="640" height="80"></canvas>
+                </div>
+                <div id="detected-info">
+                    <div id="detected-note">
+                        <span class="label">Detected Note:</span>
+                        <span id="current-note" class="value">--</span>
+                        <span id="note-cents" class="cents"></span>
+                    </div>
+                    <div id="detected-chord">
+                        <span class="label">Detected Chord:</span>
+                        <span id="current-chord" class="value">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="right-panel">
+                <nav id="tab-nav">
+                    <button class="tab active" data-tab="lessons">Lessons</button>
+                    <button class="tab" data-tab="practice">Practice</button>
+                    <button class="tab" data-tab="chords">Chord Library</button>
+                    <button class="tab" data-tab="tuner">Tuner</button>
+                    <button class="tab" data-tab="songs">Songs</button>
+                </nav>
+
+                <div id="tab-content">
+                    <!-- Lessons Tab -->
+                    <div id="lessons-tab" class="tab-panel active">
+                        <div id="lesson-list"></div>
+                        <div id="lesson-content" class="hidden">
+                            <button id="btn-back-lessons" class="btn btn-small">&larr; Back to Lessons</button>
+                            <div id="lesson-body"></div>
+                        </div>
+                    </div>
+
+                    <!-- Practice Tab -->
+                    <div id="practice-tab" class="tab-panel hidden">
+                        <div id="practice-setup">
+                            <h3>Chord Practice</h3>
+                            <p>Select chords to practice, then play them when prompted!</p>
+                            <div id="practice-chord-select"></div>
+                            <div id="practice-settings">
+                                <label>Tempo (seconds per chord):
+                                    <input type="range" id="practice-tempo" min="2" max="10" value="4" step="1">
+                                    <span id="tempo-display">4s</span>
+                                </label>
+                            </div>
+                            <button id="btn-start-practice" class="btn btn-primary">Start Practice</button>
+                        </div>
+                        <div id="practice-active" class="hidden">
+                            <div id="practice-prompt">
+                                <span class="label">Play this chord:</span>
+                                <span id="practice-target" class="chord-name-large">--</span>
+                            </div>
+                            <div id="practice-diagram-container"></div>
+                            <div id="practice-feedback"></div>
+                            <div id="practice-score">
+                                <span>Score: <strong id="score-correct">0</strong> / <strong id="score-total">0</strong></span>
+                                <span id="score-streak">Streak: 0</span>
+                            </div>
+                            <div id="practice-timer-bar"><div id="timer-fill"></div></div>
+                            <button id="btn-stop-practice" class="btn btn-danger">Stop Practice</button>
+                        </div>
+                    </div>
+
+                    <!-- Chord Library Tab -->
+                    <div id="chords-tab" class="tab-panel hidden">
+                        <div id="chord-categories">
+                            <button class="chord-cat active" data-cat="open">Open Chords</button>
+                            <button class="chord-cat" data-cat="barre">Barre Chords</button>
+                            <button class="chord-cat" data-cat="power">Power Chords</button>
+                        </div>
+                        <div id="chord-grid"></div>
+                        <div id="chord-detail" class="hidden">
+                            <button id="btn-back-chords" class="btn btn-small">&larr; Back</button>
+                            <div id="chord-detail-content"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tuner Tab -->
+                    <div id="tuner-tab" class="tab-panel hidden">
+                        <div id="tuner-display-large">
+                            <div id="tuner-note-large">--</div>
+                            <div id="tuner-freq">-- Hz</div>
+                            <div id="tuner-meter">
+                                <div id="tuner-meter-bar"></div>
+                                <div id="tuner-needle"></div>
+                                <div class="tuner-center-mark"></div>
+                            </div>
+                            <div id="tuner-cents-large">-- cents</div>
+                            <div id="tuner-strings">
+                                <h4>Standard Tuning (EADGBe)</h4>
+                                <div class="string-indicators">
+                                    <div class="string-ind" data-note="E2">E2</div>
+                                    <div class="string-ind" data-note="A2">A2</div>
+                                    <div class="string-ind" data-note="D3">D3</div>
+                                    <div class="string-ind" data-note="G3">G3</div>
+                                    <div class="string-ind" data-note="B3">B3</div>
+                                    <div class="string-ind" data-note="E4">E4</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Songs Tab -->
+                    <div id="songs-tab" class="tab-panel hidden">
+                        <div id="song-list"></div>
+                        <div id="song-player" class="hidden">
+                            <button id="btn-back-songs" class="btn btn-small">&larr; Back</button>
+                            <div id="song-content"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Guitar Teacher &mdash; Use headphones or keep volume low to avoid feedback</p>
+        </footer>
+    </div>
+
+    <script src="audio-engine.js"></script>
+    <script src="chord-data.js"></script>
+    <script src="lessons.js"></script>
+    <script src="songs.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
