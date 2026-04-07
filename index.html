@@ -1,161 +1,417 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guitar Teacher - Learn Guitar with AI</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IESVE Python API Script Writer</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e4f0;
+    --text-dim: #8b8fa8;
+    --accent: #6c63ff;
+    --accent-hover: #7f78ff;
+    --green: #34d399;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --sidebar-w: 280px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Header ── */
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  header .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; white-space: nowrap; }
+  header .logo span.ies { color: var(--accent); }
+  header .api-key-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  header .api-key-group label { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+  header .api-key-group input { width: 280px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; font-family: monospace; }
+  header .api-key-group input:focus { outline: none; border-color: var(--accent); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+  .status-dot.ok { background: var(--green); }
+
+  /* ── Layout ── */
+  .layout { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+  .sidebar h3 { padding: 16px 16px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-dim); }
+  .template-btn { display: block; width: 100%; text-align: left; padding: 10px 16px; background: none; border: none; color: var(--text); font-size: 13px; cursor: pointer; border-left: 3px solid transparent; transition: all .15s; }
+  .template-btn:hover { background: var(--surface2); border-left-color: var(--accent); }
+  .template-btn.active { background: var(--surface2); border-left-color: var(--accent); color: var(--accent); }
+  .template-btn .tmpl-desc { display: block; font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── Main ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Options bar ── */
+  .options-bar { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; flex-shrink: 0; }
+  .opt-group { display: flex; align-items: center; gap: 6px; }
+  .opt-group label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .opt-group select { padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; }
+  .opt-group select:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Prompt area ── */
+  .prompt-area { padding: 16px 20px; background: var(--surface2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .prompt-area textarea { width: 100%; height: 90px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; resize: vertical; font-family: inherit; line-height: 1.5; }
+  .prompt-area textarea:focus { outline: none; border-color: var(--accent); }
+  .prompt-area textarea::placeholder { color: var(--text-dim); }
+  .prompt-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .btn-generate { padding: 9px 24px; border-radius: 7px; border: none; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-generate:hover { background: var(--accent-hover); }
+  .btn-generate:disabled { opacity: .5; cursor: not-allowed; }
+  .gen-status { font-size: 13px; color: var(--text-dim); }
+
+  /* ── Code output ── */
+  .code-area { flex: 1; overflow: auto; padding: 20px; position: relative; }
+  .code-area .placeholder-msg { text-align: center; margin-top: 80px; color: var(--text-dim); }
+  .code-area .placeholder-msg h2 { font-size: 20px; margin-bottom: 8px; color: var(--text); font-weight: 600; }
+  .code-area .placeholder-msg p { font-size: 14px; }
+
+  .code-block { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .code-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+  .code-header span { font-size: 12px; color: var(--text-dim); }
+  .btn-copy { padding: 5px 14px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; transition: all .15s; }
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .code-block pre { padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+  .code-block code { font-family: 'Fira Code', 'Cascadia Code', 'JetBrains Mono', Consolas, monospace; color: var(--text); }
+
+  /* Syntax highlighting */
+  .hl-kw { color: #c792ea; }
+  .hl-str { color: #c3e88d; }
+  .hl-cmt { color: #546e7a; font-style: italic; }
+  .hl-fn { color: #82aaff; }
+  .hl-num { color: #f78c6c; }
+  .hl-op { color: #89ddff; }
+  .hl-dec { color: #ffcb6b; }
+  .hl-self { color: #f07178; }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* ── Mobile ── */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    header .api-key-group input { width: 180px; }
+  }
+</style>
 </head>
 <body>
-    <div id="app">
-        <header>
-            <h1>Guitar Teacher</h1>
-            <div id="status-bar">
-                <span id="mic-status" class="status-indicator off">Mic: Off</span>
-                <span id="cam-status" class="status-indicator off">Cam: Off</span>
-                <span id="tuner-note" class="tuner-display">--</span>
-            </div>
-        </header>
 
-        <main>
-            <div id="left-panel">
-                <div id="webcam-container">
-                    <video id="webcam" autoplay playsinline muted></video>
-                    <canvas id="overlay" width="640" height="480"></canvas>
-                    <div id="cam-placeholder">
-                        <p>Click "Start Camera" to begin</p>
-                    </div>
-                </div>
-                <div id="controls">
-                    <button id="btn-start" class="btn btn-primary">Start Camera & Mic</button>
-                    <button id="btn-stop" class="btn btn-danger" disabled>Stop</button>
-                    <button id="btn-tuner" class="btn btn-secondary" disabled>Tuner Mode</button>
-                </div>
-                <div id="audio-visualizer">
-                    <canvas id="waveform" width="640" height="80"></canvas>
-                </div>
-                <div id="detected-info">
-                    <div id="detected-note">
-                        <span class="label">Detected Note:</span>
-                        <span id="current-note" class="value">--</span>
-                        <span id="note-cents" class="cents"></span>
-                    </div>
-                    <div id="detected-chord">
-                        <span class="label">Detected Chord:</span>
-                        <span id="current-chord" class="value">--</span>
-                    </div>
-                </div>
-            </div>
+<!-- Header -->
+<header>
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="6" fill="#6c63ff"/><path d="M7 9h14M7 14h10M7 19h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <span><span class="ies">IESVE</span> Script Writer</span>
+  </div>
+  <div class="api-key-group">
+    <div class="status-dot" id="statusDot"></div>
+    <label>Anthropic API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." spellcheck="false">
+  </div>
+</header>
 
-            <div id="right-panel">
-                <nav id="tab-nav">
-                    <button class="tab active" data-tab="lessons">Lessons</button>
-                    <button class="tab" data-tab="practice">Practice</button>
-                    <button class="tab" data-tab="chords">Chord Library</button>
-                    <button class="tab" data-tab="tuner">Tuner</button>
-                    <button class="tab" data-tab="songs">Songs</button>
-                </nav>
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <h3>Script Templates</h3>
+    <div id="templateList"></div>
+    <h3 style="margin-top:8px">Quick Actions</h3>
+    <button class="template-btn" onclick="insertPrompt('Write an introspection script that lists all available iesve classes and their public methods')">
+      API Introspection
+      <span class="tmpl-desc">Discover available API methods</span>
+    </button>
+    <button class="template-btn" onclick="insertPrompt('Write a script to check the IESVE version and list all installed modules')">
+      Version Check
+      <span class="tmpl-desc">Check IESVE environment</span>
+    </button>
+  </nav>
 
-                <div id="tab-content">
-                    <!-- Lessons Tab -->
-                    <div id="lessons-tab" class="tab-panel active">
-                        <div id="lesson-list"></div>
-                        <div id="lesson-content" class="hidden">
-                            <button id="btn-back-lessons" class="btn btn-small">&larr; Back to Lessons</button>
-                            <div id="lesson-body"></div>
-                        </div>
-                    </div>
-
-                    <!-- Practice Tab -->
-                    <div id="practice-tab" class="tab-panel hidden">
-                        <div id="practice-setup">
-                            <h3>Chord Practice</h3>
-                            <p>Select chords to practice, then play them when prompted!</p>
-                            <div id="practice-chord-select"></div>
-                            <div id="practice-settings">
-                                <label>Tempo (seconds per chord):
-                                    <input type="range" id="practice-tempo" min="2" max="10" value="4" step="1">
-                                    <span id="tempo-display">4s</span>
-                                </label>
-                            </div>
-                            <button id="btn-start-practice" class="btn btn-primary">Start Practice</button>
-                        </div>
-                        <div id="practice-active" class="hidden">
-                            <div id="practice-prompt">
-                                <span class="label">Play this chord:</span>
-                                <span id="practice-target" class="chord-name-large">--</span>
-                            </div>
-                            <div id="practice-diagram-container"></div>
-                            <div id="practice-feedback"></div>
-                            <div id="practice-score">
-                                <span>Score: <strong id="score-correct">0</strong> / <strong id="score-total">0</strong></span>
-                                <span id="score-streak">Streak: 0</span>
-                            </div>
-                            <div id="practice-timer-bar"><div id="timer-fill"></div></div>
-                            <button id="btn-stop-practice" class="btn btn-danger">Stop Practice</button>
-                        </div>
-                    </div>
-
-                    <!-- Chord Library Tab -->
-                    <div id="chords-tab" class="tab-panel hidden">
-                        <div id="chord-categories">
-                            <button class="chord-cat active" data-cat="open">Open Chords</button>
-                            <button class="chord-cat" data-cat="barre">Barre Chords</button>
-                            <button class="chord-cat" data-cat="power">Power Chords</button>
-                        </div>
-                        <div id="chord-grid"></div>
-                        <div id="chord-detail" class="hidden">
-                            <button id="btn-back-chords" class="btn btn-small">&larr; Back</button>
-                            <div id="chord-detail-content"></div>
-                        </div>
-                    </div>
-
-                    <!-- Tuner Tab -->
-                    <div id="tuner-tab" class="tab-panel hidden">
-                        <div id="tuner-display-large">
-                            <div id="tuner-note-large">--</div>
-                            <div id="tuner-freq">-- Hz</div>
-                            <div id="tuner-meter">
-                                <div id="tuner-meter-bar"></div>
-                                <div id="tuner-needle"></div>
-                                <div class="tuner-center-mark"></div>
-                            </div>
-                            <div id="tuner-cents-large">-- cents</div>
-                            <div id="tuner-strings">
-                                <h4>Standard Tuning (EADGBe)</h4>
-                                <div class="string-indicators">
-                                    <div class="string-ind" data-note="E2">E2</div>
-                                    <div class="string-ind" data-note="A2">A2</div>
-                                    <div class="string-ind" data-note="D3">D3</div>
-                                    <div class="string-ind" data-note="G3">G3</div>
-                                    <div class="string-ind" data-note="B3">B3</div>
-                                    <div class="string-ind" data-note="E4">E4</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Songs Tab -->
-                    <div id="songs-tab" class="tab-panel hidden">
-                        <div id="song-list"></div>
-                        <div id="song-player" class="hidden">
-                            <button id="btn-back-songs" class="btn btn-small">&larr; Back</button>
-                            <div id="song-content"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <footer>
-            <p>Guitar Teacher &mdash; Use headphones or keep volume low to avoid feedback</p>
-        </footer>
+  <!-- Main -->
+  <div class="main">
+    <!-- Options -->
+    <div class="options-bar">
+      <div class="opt-group">
+        <label>Comment Level</label>
+        <select id="optComments">
+          <option value="minimal">Minimal</option>
+          <option value="standard" selected>Standard</option>
+          <option value="verbose">Verbose / Tutorial</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label>Output Type</label>
+        <select id="optOutput">
+          <option value="console">Console Print</option>
+          <option value="csv" selected>CSV Export</option>
+          <option value="pdf">PDF Report</option>
+          <option value="chart">Chart (matplotlib)</option>
+          <option value="json">JSON Export</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label>Error Handling</label>
+        <select id="optErrors">
+          <option value="basic">Basic (assert)</option>
+          <option value="standard" selected>Standard (try/except)</option>
+          <option value="robust">Robust (logging + retry)</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label>Model</label>
+        <select id="optModel">
+          <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+          <option value="claude-opus-4-20250514">Claude Opus 4</option>
+          <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+        </select>
+      </div>
     </div>
 
-    <script src="audio-engine.js"></script>
-    <script src="chord-data.js"></script>
-    <script src="lessons.js"></script>
-    <script src="songs.js"></script>
-    <script src="app.js"></script>
+    <!-- Prompt -->
+    <div class="prompt-area">
+      <textarea id="promptInput" placeholder="Describe the IESVE script you need...&#10;&#10;Example: Extract annual heating and cooling loads for all rooms from an APS file and export to CSV with room names, areas, and peak loads."></textarea>
+      <div class="prompt-actions">
+        <button class="btn-generate" id="btnGenerate" onclick="generateScript()">Generate Script</button>
+        <span class="gen-status" id="genStatus"></span>
+      </div>
+    </div>
+
+    <!-- Code Output -->
+    <div class="code-area" id="codeArea">
+      <div class="placeholder-msg">
+        <h2>IESVE Python API Script Writer</h2>
+        <p>Select a template from the sidebar or describe your script in the prompt above.</p>
+        <p style="margin-top:12px;font-size:13px;">Powered by Claude &mdash; generates production-quality <code>iesve</code> Python scripts.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Templates ──
+const TEMPLATES = [
+  { name: 'Room Loads Summary', desc: 'Extract heating/cooling loads per room', prompt: 'Write a script that opens an APS results file, reads the sensible heating and cooling loads for every room, and prints a summary table with room name, floor area, peak heating load (W), peak cooling load (W), and total annual energy (kWh). Export results to CSV.' },
+  { name: 'Energy Consumption Breakdown', desc: 'Annual energy by source and use', prompt: 'Write a script that reads an APS file, iterates over all energy uses and sources, and produces a breakdown table showing annual energy consumption in kWh for each combination. Export to CSV.' },
+  { name: 'Thermal Comfort Analysis', desc: 'PMV/PPD and operative temperatures', prompt: 'Write a script that reads operative temperature and PMV/PPD data for all rooms from an APS file. Calculate hours outside comfort range (PMV between -0.5 and 0.5), percentage of occupied hours comfortable, and export a comfort summary CSV.' },
+  { name: 'Room Geometry Report', desc: 'Areas, volumes, glazing ratios', prompt: 'Write a script that reads the current project model, iterates over all bodies/rooms, extracts floor area, volume, external wall area, glazing area, roof area, and calculates window-to-wall ratio for each room. Export to CSV.' },
+  { name: 'Construction U-Values', desc: 'List all constructions with U-values', prompt: 'Write a script that opens the project construction database, lists all constructions with their U-values (W/m2K), layer details (material, thickness, conductivity), and exports to CSV.' },
+  { name: 'HVAC Network Summary', desc: 'Systems, components, and loops', prompt: 'Write a script that loads the HVAC network from an APS results file, lists all systems with their component counts and types, lists hot water and chilled water loops with capacities and flow rates, and prints a formatted summary.' },
+  { name: 'Weather Data Extraction', desc: 'Extract weather variables to CSV', prompt: 'Write a script that opens an APS results file, reads all available weather variables (dry bulb temp, wind speed, solar radiation, etc.), and exports hourly weather data for the simulation period to CSV.' },
+  { name: 'Internal Gains Audit', desc: 'People, lighting, equipment gains', prompt: 'Write a script that reads the room data for all bodies in the model, extracts internal gains (people density, lighting power density, equipment power density) and infiltration rates, then exports a gains audit table to CSV.' },
+  { name: 'Design Day Results', desc: 'Peak heating/cooling design conditions', prompt: 'Write a script that opens heating (.htg) and cooling (.clg) design day results files, extracts peak loads, design temperatures, and sizing data for all rooms, and exports to CSV.' },
+  { name: 'CO2 Concentration Analysis', desc: 'Room CO2 levels and exceedances', prompt: 'Write a script that reads room CO2 concentration data from an APS file, calculates peak, mean, and hours above 1000 ppm for each room, and exports the analysis to CSV.' },
+  { name: 'Overheating Assessment (TM52)', desc: 'CIBSE TM52 criteria check', prompt: 'Write a script that reads TM52-related variables from an APS file (degrees above max adaptive temp criterion 1, daily weighted exceedance criterion 2), checks pass/fail for each room against CIBSE TM52 criteria, and produces a compliance report CSV.' },
+  { name: 'Batch Simulation Runner', desc: 'Run simulations with varying parameters', prompt: 'Write a script that uses ApacheSim to run multiple simulations with different date ranges (monthly), then stitches the results together into a single annual APS file.' },
+];
+
+const SYSTEM_PROMPT = `You are an expert IESVE Python API script writer. You write production-quality Python scripts that run inside the IESVE (Integrated Environmental Solutions Virtual Environment) software using its internal Python API (\`import iesve\`).
+
+## ENVIRONMENT AND RUNTIME CONTEXT
+- Scripts run inside IESVE via the built-in Python script runner (VE 2021+)
+- The Python interpreter is embedded in IESVE; standard libraries and \`iesve\` module are always available
+- numpy is available. matplotlib is available but must use matplotlib.use('Agg') before importing pyplot
+- reportlab is available for PDF generation
+- Scripts operate on the currently open project in IESVE unless loading from file
+- File paths use Windows path conventions
+
+## CORE IMPORTS
+\`\`\`python
+import iesve
+import numpy as np
+from ies_file_picker import IesFilePicker
+\`\`\`
+
+## KEY API CLASSES
+- IesFilePicker: pick_aps_file(), pick_htg_file(), pick_clg_file(), pick_apm_file()
+- ResultsReader: open(file), get_variables(), get_units(), get_room_list(), get_room_results(), get_results(), get_weather_results(), get_energy_results(), get_energy_results_ex(), get_room_geometry_details()
+- VEProject: get_current_project(), .models, .path, .name, .daily_profile(), .get_display_units()
+- VEModel: get_bodies(False)
+- VEBody: .name, .id, get_areas(), get_room_data(type=0), get_assigned_constructions_list()
+- VERoomdata: get_general(), get_room_conditions(), get_internal_gains(), get_air_exchanges(), get_apache_systems()
+- VECdbDatabase: open_current_project_database(), get_constructions()
+- HVACNetwork: load_network(path), .systems, .systems_dict, .components, .hot_water_loops, .chilled_water_loops
+- ApacheSim: run_simulation(), run_loads_sizing(), stitch(), show_simulation_dialog()
+- VEGeometry: get_building_orientation(), set_building_orientation(), get_wwr()
+- Energy enums: iesve.EnergyUse.*, iesve.EnergySource.*
+
+## RULES
+1. Always check for None after file pickers and ResultsReader.open()
+2. Use context managers (with ... as rr:) where possible
+3. Always use rr.get_variables() to discover available variables at runtime
+4. Energy results are in W — convert to kWh with: sum(data) * (24/results_per_day) / 1000
+5. Room IDs format: 'NRxxxxxx'. Get from rr.get_room_list() -> (name, id, area, volume)
+6. body.get_room_data(type=0) — type=0 is required
+7. proj.models[0] is always the real building model
+8. matplotlib.use('Agg') must come before import matplotlib.pyplot
+9. Output files go to os.path.join(proj.path, "Content")
+10. Never fabricate API methods — if unsure, provide introspection code
+
+Return ONLY the Python script. Do not include markdown fences or explanations outside the code. Use the script docstring for documentation.`;
+
+// ── Render templates ──
+const templateList = document.getElementById('templateList');
+TEMPLATES.forEach((t, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'template-btn';
+  btn.innerHTML = `${t.name}<span class="tmpl-desc">${t.desc}</span>`;
+  btn.onclick = () => {
+    document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('promptInput').value = t.prompt;
+  };
+  templateList.appendChild(btn);
+});
+
+function insertPrompt(text) {
+  document.getElementById('promptInput').value = text;
+  document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+}
+
+// ── API key status ──
+const apiKeyInput = document.getElementById('apiKeyInput');
+const statusDot = document.getElementById('statusDot');
+
+// Load saved key
+const savedKey = localStorage.getItem('anthropic_api_key');
+if (savedKey) { apiKeyInput.value = savedKey; statusDot.classList.add('ok'); }
+
+apiKeyInput.addEventListener('input', () => {
+  const key = apiKeyInput.value.trim();
+  if (key.startsWith('sk-ant-')) {
+    statusDot.classList.add('ok');
+    localStorage.setItem('anthropic_api_key', key);
+  } else {
+    statusDot.classList.remove('ok');
+  }
+});
+
+// ── Generate ──
+async function generateScript() {
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) { alert('Please enter your Anthropic API key.'); return; }
+
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) { alert('Please describe the script you need.'); return; }
+
+  const commentLevel = document.getElementById('optComments').value;
+  const outputType = document.getElementById('optOutput').value;
+  const errorHandling = document.getElementById('optErrors').value;
+  const model = document.getElementById('optModel').value;
+
+  const userMsg = `Generate an IESVE Python API script with these requirements:
+
+TASK: ${prompt}
+
+OPTIONS:
+- Comment level: ${commentLevel} ${commentLevel === 'verbose' ? '(include tutorial-style explanations in comments)' : commentLevel === 'minimal' ? '(only essential comments)' : '(standard inline comments explaining why, not what)'}
+- Output format: ${outputType} ${outputType === 'csv' ? '(export data to CSV file)' : outputType === 'pdf' ? '(generate PDF report using reportlab)' : outputType === 'chart' ? '(generate chart with matplotlib, remember matplotlib.use("Agg") first)' : outputType === 'json' ? '(export data as JSON)' : '(print results to console)'}
+- Error handling: ${errorHandling} ${errorHandling === 'robust' ? '(use logging module, try/except with specific exceptions, retry logic where appropriate)' : errorHandling === 'basic' ? '(use assert statements for critical checks)' : '(use try/except blocks for API calls and file operations)'}
+
+Return ONLY the Python code.`;
+
+  const btn = document.getElementById('btnGenerate');
+  const status = document.getElementById('genStatus');
+  btn.disabled = true;
+  status.innerHTML = '<span class="spinner"></span>Generating script...';
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 4096,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: userMsg }],
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    let code = data.content[0].text;
+
+    // Strip markdown fences if present
+    code = code.replace(/^```python\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
+
+    displayCode(code);
+    status.textContent = `Done — ${data.usage.input_tokens + data.usage.output_tokens} tokens used`;
+  } catch (e) {
+    status.textContent = '';
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Display code ──
+function displayCode(code) {
+  const area = document.getElementById('codeArea');
+  area.innerHTML = `
+    <div class="code-block">
+      <div class="code-header">
+        <span>iesve_script.py</span>
+        <button class="btn-copy" onclick="copyCode()">Copy</button>
+      </div>
+      <pre><code id="codeContent">${highlightPython(escapeHtml(code))}</code></pre>
+    </div>`;
+  window._lastCode = code;
+}
+
+function copyCode() {
+  if (!window._lastCode) return;
+  navigator.clipboard.writeText(window._lastCode).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlightPython(html) {
+  // Comments
+  html = html.replace(/(#[^\n]*)/g, '<span class="hl-cmt">$1</span>');
+  // Strings (triple-quoted first, then single/double)
+  html = html.replace(/("""[\s\S]*?"""|'''[\s\S]*?''')/g, '<span class="hl-str">$1</span>');
+  html = html.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g, '<span class="hl-str">$1</span>');
+  // Keywords
+  const kws = ['import','from','as','def','class','return','if','elif','else','for','in','while','try','except','finally','with','assert','raise','pass','break','continue','and','or','not','is','None','True','False','lambda','yield','global','nonlocal','del','print','exit'];
+  const kwRe = new RegExp('\\b(' + kws.join('|') + ')\\b', 'g');
+  html = html.replace(kwRe, '<span class="hl-kw">$1</span>');
+  // Numbers
+  html = html.replace(/\b(\d+\.?\d*)\b/g, '<span class="hl-num">$1</span>');
+  // self
+  html = html.replace(/\b(self)\b/g, '<span class="hl-self">$1</span>');
+  // Function calls
+  html = html.replace(/\b([a-zA-Z_]\w*)\s*(?=\()/g, '<span class="hl-fn">$1</span>');
+  return html;
+}
+
+// Ctrl+Enter to generate
+document.getElementById('promptInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) generateScript();
+});
+</script>
 </body>
 </html>
